@@ -18,28 +18,41 @@ def init_db():
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS jobs (
-                id            TEXT PRIMARY KEY,
-                filename      TEXT NOT NULL,
-                status        TEXT NOT NULL,
-                created_at    REAL NOT NULL,
-                updated_at    REAL NOT NULL,
-                language      TEXT,
-                num_speakers  INTEGER,
-                duration_secs REAL,
-                error_message TEXT,
-                result_dir    TEXT
+                id             TEXT PRIMARY KEY,
+                filename       TEXT NOT NULL,
+                status         TEXT NOT NULL,
+                created_at     REAL NOT NULL,
+                updated_at     REAL NOT NULL,
+                language       TEXT,
+                num_speakers   INTEGER,
+                duration_secs  REAL,
+                error_message  TEXT,
+                result_dir     TEXT,
+                episode_number INTEGER,
+                episode_title  TEXT
             )
             """
         )
+        # Migration fuer bestehende Installationen (CREATE TABLE IF NOT EXISTS
+        # legt bei schon vorhandener Tabelle keine neuen Spalten an).
+        existing_columns = {row[1] for row in conn.execute("PRAGMA table_info(jobs)")}
+        if "episode_number" not in existing_columns:
+            conn.execute("ALTER TABLE jobs ADD COLUMN episode_number INTEGER")
+        if "episode_title" not in existing_columns:
+            conn.execute("ALTER TABLE jobs ADD COLUMN episode_title TEXT")
 
 
-def create_job(job_id, filename, language, num_speakers, result_dir):
+def create_job(job_id, filename, language, num_speakers, result_dir, episode_number=None, episode_title=None):
     now = time.time()
     with get_conn() as conn:
         conn.execute(
             "INSERT INTO jobs (id, filename, status, created_at, updated_at, "
-            "language, num_speakers, result_dir) VALUES (?,?,?,?,?,?,?,?)",
-            (job_id, filename, "queued", now, now, language, num_speakers, result_dir),
+            "language, num_speakers, result_dir, episode_number, episode_title) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (
+                job_id, filename, "queued", now, now, language, num_speakers, result_dir,
+                episode_number, episode_title,
+            ),
         )
 
 

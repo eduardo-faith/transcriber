@@ -59,6 +59,8 @@ def _do_job(job):
         "language_requested": job.get("language") or "auto",
         "language_detected": api_response.get("language_code"),
         "duration_secs": duration,
+        "episode_number": job.get("episode_number"),
+        "episode_title": job.get("episode_title"),
     }
     segments, labels = segmentation.build_segments(api_response)
     _write_all(job["result_dir"], segments, labels, {}, meta)

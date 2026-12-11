@@ -47,7 +47,7 @@ def _safe_name(name):
     return name or "audio"
 
 
-async def _handle_upload(file: UploadFile, language, num_speakers):
+async def _handle_upload(file: UploadFile, language, num_speakers, episode_number=None, episode_title=None):
     extension = os.path.splitext(file.filename or "")[1].lower()
     if extension not in ALLOWED_EXT:
         raise HTTPException(400, f"Nicht unterstütztes Format: {extension or 'unbekannt'}")
@@ -80,8 +80,15 @@ async def _handle_upload(file: UploadFile, language, num_speakers):
         except ValueError:
             speakers = None
 
+    episode_title = (episode_title or "").strip() or None
+    episode_number = (episode_number or "").strip() if episode_number is not None else ""
+    try:
+        episode_number = int(episode_number) if episode_number else None
+    except ValueError:
+        episode_number = None
+
     result_dir = str(config.RESULTS_DIR / job_id)
-    db.create_job(job_id, filename, language, speakers, result_dir)
+    db.create_job(job_id, filename, language, speakers, result_dir, episode_number, episode_title)
     task = asyncio.create_task(worker.process_job(job_id))
     _background_tasks.add(task)
     task.add_done_callback(_background_tasks.discard)
@@ -115,8 +122,10 @@ async def ui_upload(
     file: UploadFile = File(...),
     language: str = Form(""),
     num_speakers: str = Form(""),
+    episode_number: str = Form(""),
+    episode_title: str = Form(""),
 ):
-    job_id = await _handle_upload(file, language, num_speakers)
+    job_id = await _handle_upload(file, language, num_speakers, episode_number, episode_title)
     return RedirectResponse(f"/jobs/{job_id}", status_code=303)
 
 
@@ -177,8 +186,10 @@ async def api_create(
     file: UploadFile = File(...),
     language: str = Form(""),
     num_speakers: str = Form(""),
+    episode_number: str = Form(""),
+    episode_title: str = Form(""),
 ):
-    job_id = await _handle_upload(file, language, num_speakers)
+    job_id = await _handle_upload(file, language, num_speakers, episode_number, episode_title)
     return {"id": job_id, "status": "queued"}
 
 

@@ -46,7 +46,7 @@ startet den Dienst neu. Vom Host aus: `pct exec <CTID> -- update`.
 
 | Methode | Pfad | Zweck |
 |---|---|---|
-| `POST` | `/api/transcriptions` | Multipart-Upload (`file`, optional `language`, `num_speakers`) → `{id, status}` |
+| `POST` | `/api/transcriptions` | Multipart-Upload (`file`, optional `language`, `num_speakers`, `episode_number`, `episode_title`) → `{id, status}` |
 | `GET` | `/api/transcriptions` | Jobs auflisten |
 | `GET` | `/api/transcriptions/{id}` | Status + Metadaten |
 | `GET` | `/api/transcriptions/{id}/result?format=json\|txt\|srt\|vtt\|raw&download=1` | Ergebnis |
@@ -58,6 +58,16 @@ Beispiel:
 
 ```bash
 curl -F "file=@gespraech.mp3" -F "language=deu" -F "num_speakers=2" \
+  http://<container-ip>:8000/api/transcriptions
+```
+
+Optional lässt sich pro Job eine Folgen-Nummer und ein Folgen-Titel mitgeben
+(z. B. für Podcast-Serien) — landen unverändert in `metadata.episode_number`
+bzw. `metadata.episode_title` der `transcript.json`:
+
+```bash
+curl -F "file=@folge038.mp3" -F "language=deu" \
+  -F "episode_number=38" -F "episode_title=Schaukel-Diplomatie: Unsere Spielplatz-Regeln" \
   http://<container-ip>:8000/api/transcriptions
 ```
 

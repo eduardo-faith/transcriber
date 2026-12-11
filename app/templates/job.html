@@ -29,6 +29,9 @@
   <section class="card">
     <div class="meta">
       {% if transcript.metadata %}
+        {% if transcript.metadata.episode_number or transcript.metadata.episode_title %}
+          <span>Folge: {% if transcript.metadata.episode_number %}#{{ transcript.metadata.episode_number }}{% endif %}{% if transcript.metadata.episode_title %} {{ transcript.metadata.episode_title }}{% endif %}</span>
+        {% endif %}
         <span>Modell: {{ transcript.metadata.model }}</span>
         <span>Sprache: {{ transcript.metadata.language_detected or transcript.metadata.language_requested }}</span>
         {% if transcript.metadata.duration_secs %}<span>Länge: {{ transcript.metadata.duration_secs | mmss }}</span>{% endif %}
