@@ -46,8 +46,8 @@ startet den Dienst neu. Vom Host aus: `pct exec <CTID> -- update`.
 
 | Methode | Pfad | Zweck |
 |---|---|---|
-| `POST` | `/api/transcriptions` | Multipart-Upload (`file`, optional `language`, `num_speakers`, `episode_number`, `episode_title`) → `{id, status}` |
-| `GET` | `/api/transcriptions` | Jobs auflisten, optional `?status=done`, `?has_episode=true`, `?episode_number=38` |
+| `POST` | `/api/transcriptions` | Multipart-Upload (`file`, optional `language`, `num_speakers`, `episode_number`, `episode_title`, `project`) → `{id, status}` |
+| `GET` | `/api/transcriptions` | Jobs auflisten, optional `?status=done`, `?has_episode=true`, `?episode_number=38`, `?project=bromance-daddys` |
 | `GET` | `/api/transcriptions/{id}` | Status + Metadaten |
 | `GET` | `/api/transcriptions/{id}/result?format=json\|txt\|srt\|vtt\|raw&download=1` | Ergebnis |
 | `POST` | `/api/transcriptions/{id}/speakers` | Sprecher umbenennen (JSON `{ "speaker_0": "Anna" }`) |
@@ -62,14 +62,26 @@ curl -F "file=@gespraech.mp3" -F "language=deu" -F "num_speakers=2" \
   http://<container-ip>:8000/api/transcriptions
 ```
 
-Optional lässt sich pro Job eine Folgen-Nummer und ein Folgen-Titel mitgeben
-(z. B. für Podcast-Serien) — landen unverändert in `metadata.episode_number`
-bzw. `metadata.episode_title` der `transcript.json`:
+Optional lässt sich pro Job eine Folgen-Nummer, ein Folgen-Titel und ein
+**Projekt**-Tag mitgeben — landen unverändert in `metadata.episode_number`,
+`metadata.episode_title` bzw. `metadata.project` der `transcript.json`.
+`project` ist der wichtigste Filter für Importer: trennt z. B. Bromance-
+Daddys-Folgen von jedem anderen, unabhängig in dieser Instanz transkribierten
+Material (z. B. `?project=bromance-daddys`, case-sensitive, freie Zeichenkette –
+innerhalb eines Projekts konsistent schreiben, am besten als Slug wie
+`bromance-daddys`):
 
 ```bash
 curl -F "file=@folge038.mp3" -F "language=deu" \
   -F "episode_number=38" -F "episode_title=Schaukel-Diplomatie: Unsere Spielplatz-Regeln" \
+  -F "project=bromance-daddys" \
   http://<container-ip>:8000/api/transcriptions
+```
+
+Nur die für ein Projekt relevanten, fertigen Jobs abrufen (z. B. aus n8n):
+
+```bash
+curl "http://<container-ip>:8000/api/transcriptions?project=bromance-daddys&status=done"
 ```
 
 ## Konfiguration

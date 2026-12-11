@@ -61,6 +61,7 @@ def _do_job(job):
         "duration_secs": duration,
         "episode_number": job.get("episode_number"),
         "episode_title": job.get("episode_title"),
+        "project": job.get("project"),
     }
     segments, labels = segmentation.build_segments(api_response)
     _write_all(job["result_dir"], segments, labels, {}, meta)
@@ -83,10 +84,10 @@ async def process_job(job_id):
             db.update_job(job_id, status="error", error_message=str(exc))
 
 
-def regenerate(job, overrides=None, episode_number=None, episode_title=None):
+def regenerate(job, overrides=None, episode_number=None, episode_title=None, project=None):
     """Erzeugt alle Formate neu, z. B. nach dem Umbenennen von Sprechern oder
-    nachträglicher Änderung von Folge / Titel. Bestehende Sprecher-Überschreibungen
-    werden beibehalten, sofern keine neuen übergeben werden."""
+    nachträglicher Änderung von Folge / Titel / Projekt. Bestehende Sprecher-
+    Überschreibungen werden beibehalten, sofern keine neuen übergeben werden."""
     result_path = Path(job["result_dir"])
     api_response = json.loads((result_path / "transcript.raw.json").read_text(encoding="utf-8"))
     existing = json.loads((result_path / "transcript.json").read_text(encoding="utf-8"))
@@ -95,6 +96,8 @@ def regenerate(job, overrides=None, episode_number=None, episode_title=None):
         meta["episode_number"] = episode_number
     if episode_title is not None:
         meta["episode_title"] = episode_title
+    if project is not None:
+        meta["project"] = project
     # Bestehende Sprecher-Überschreibungen laden und mit neuen mergn,
     # damit eine reine Meta-Änderung die Sprecher-Namen nicht löscht.
     merged = {}

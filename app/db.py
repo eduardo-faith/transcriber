@@ -29,7 +29,8 @@ def init_db():
                 error_message  TEXT,
                 result_dir     TEXT,
                 episode_number INTEGER,
-                episode_title  TEXT
+                episode_title  TEXT,
+                project        TEXT
             )
             """
         )
@@ -40,18 +41,21 @@ def init_db():
             conn.execute("ALTER TABLE jobs ADD COLUMN episode_number INTEGER")
         if "episode_title" not in existing_columns:
             conn.execute("ALTER TABLE jobs ADD COLUMN episode_title TEXT")
+        if "project" not in existing_columns:
+            conn.execute("ALTER TABLE jobs ADD COLUMN project TEXT")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_jobs_project ON jobs(project)")
 
 
-def create_job(job_id, filename, language, num_speakers, result_dir, episode_number=None, episode_title=None):
+def create_job(job_id, filename, language, num_speakers, result_dir, episode_number=None, episode_title=None, project=None):
     now = time.time()
     with get_conn() as conn:
         conn.execute(
             "INSERT INTO jobs (id, filename, status, created_at, updated_at, "
-            "language, num_speakers, result_dir, episode_number, episode_title) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?)",
+            "language, num_speakers, result_dir, episode_number, episode_title, project) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             (
                 job_id, filename, "queued", now, now, language, num_speakers, result_dir,
-                episode_number, episode_title,
+                episode_number, episode_title, project,
             ),
         )
 
@@ -70,9 +74,11 @@ def get_job(job_id):
         return dict(row) if row else None
 
 
-def list_jobs(status=None, has_episode=None, episode_number=None):
+def list_jobs(status=None, has_episode=None, episode_number=None, project=None):
     """Jobs auflisten, optional gefiltert (fuer gezielten Abruf statt immer
-    der kompletten Liste, z.B. durch einen Importer wie n8n)."""
+    der kompletten Liste, z.B. durch einen Importer wie n8n). `project` ist
+    das wichtigste Filterkriterium fuer Importer: trennt z.B. Bromance-Daddys-
+    Folgen von allen anderen, unabhaengig transkribierten Inhalten."""
     clauses = []
     params = []
     if status is not None:
@@ -85,6 +91,9 @@ def list_jobs(status=None, has_episode=None, episode_number=None):
     if episode_number is not None:
         clauses.append("episode_number=?")
         params.append(episode_number)
+    if project is not None:
+        clauses.append("project=?")
+        params.append(project)
     where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
     with get_conn() as conn:
         rows = conn.execute(

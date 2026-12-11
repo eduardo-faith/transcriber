@@ -32,6 +32,7 @@
         {% if job.episode_number or job.episode_title %}
           <span>Folge: {% if job.episode_number %}#{{ job.episode_number }}{% endif %}{% if job.episode_title %} {{ job.episode_title }}{% endif %}</span>
         {% endif %}
+        {% if job.project %}<span>Projekt: {{ job.project }}</span>{% endif %}
         <span>Modell: {{ transcript.metadata.model }}</span>
         <span>Sprache: {{ transcript.metadata.language_detected or transcript.metadata.language_requested }}</span>
         {% if transcript.metadata.duration_secs %}<span>Länge: {{ transcript.metadata.duration_secs | mmss }}</span>{% endif %}
@@ -56,6 +57,10 @@
         <label>
           Folgen-Titel <span class="muted">(optional)</span>
           <input type="text" name="episode_title" value="{{ job.episode_title or '' }}">
+        </label>
+        <label>
+          Projekt <span class="muted">(optional)</span>
+          <input type="text" name="project" value="{{ job.project or '' }}" placeholder="z.B. bromance-daddys">
         </label>
       </div>
       <button type="submit">Übernehmen</button>

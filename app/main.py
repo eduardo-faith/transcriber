@@ -47,7 +47,7 @@ def _safe_name(name):
     return name or "audio"
 
 
-async def _handle_upload(file: UploadFile, language, num_speakers, episode_number=None, episode_title=None):
+async def _handle_upload(file: UploadFile, language, num_speakers, episode_number=None, episode_title=None, project=None):
     extension = os.path.splitext(file.filename or "")[1].lower()
     if extension not in ALLOWED_EXT:
         raise HTTPException(400, f"Nicht unterstütztes Format: {extension or 'unbekannt'}")
@@ -86,9 +86,10 @@ async def _handle_upload(file: UploadFile, language, num_speakers, episode_numbe
         episode_number = int(episode_number) if episode_number else None
     except ValueError:
         episode_number = None
+    project = (project or "").strip() or None
 
     result_dir = str(config.RESULTS_DIR / job_id)
-    db.create_job(job_id, filename, language, speakers, result_dir, episode_number, episode_title)
+    db.create_job(job_id, filename, language, speakers, result_dir, episode_number, episode_title, project)
     task = asyncio.create_task(worker.process_job(job_id))
     _background_tasks.add(task)
     task.add_done_callback(_background_tasks.discard)
@@ -124,8 +125,9 @@ async def ui_upload(
     num_speakers: str = Form(""),
     episode_number: str = Form(""),
     episode_title: str = Form(""),
+    project: str = Form(""),
 ):
-    job_id = await _handle_upload(file, language, num_speakers, episode_number, episode_title)
+    job_id = await _handle_upload(file, language, num_speakers, episode_number, episode_title, project)
     return RedirectResponse(f"/jobs/{job_id}", status_code=303)
 
 
@@ -183,13 +185,15 @@ async def ui_update_meta(request: Request, job_id: str):
     except ValueError:
         episode_number = None
     episode_title = (form.get("episode_title") or "").strip() or None
-    db.update_job(job_id, episode_number=episode_number, episode_title=episode_title)
+    project = (form.get("project") or "").strip() or None
+    db.update_job(job_id, episode_number=episode_number, episode_title=episode_title, project=project)
     if job["status"] == "done":
         job = db.get_job(job_id)
         worker.regenerate(
             job,
             episode_number=episode_number,
             episode_title=episode_title,
+            project=project,
         )
     return RedirectResponse(f"/jobs/{job_id}", status_code=303)
 
@@ -209,14 +213,20 @@ async def api_create(
     num_speakers: str = Form(""),
     episode_number: str = Form(""),
     episode_title: str = Form(""),
+    project: str = Form(""),
 ):
-    job_id = await _handle_upload(file, language, num_speakers, episode_number, episode_title)
+    job_id = await _handle_upload(file, language, num_speakers, episode_number, episode_title, project)
     return {"id": job_id, "status": "queued"}
 
 
 @app.get("/api/transcriptions")
-def api_list(status: str | None = None, has_episode: bool | None = None, episode_number: int | None = None):
-    return db.list_jobs(status=status, has_episode=has_episode, episode_number=episode_number)
+def api_list(
+    status: str | None = None,
+    has_episode: bool | None = None,
+    episode_number: int | None = None,
+    project: str | None = None,
+):
+    return db.list_jobs(status=status, has_episode=has_episode, episode_number=episode_number, project=project)
 
 
 @app.get("/api/transcriptions/{job_id}")
@@ -267,8 +277,11 @@ def api_update_meta(job_id: str, overrides: dict = Body(...)):
     if "episode_title" in overrides:
         v = overrides["episode_title"]
         fields["episode_title"] = str(v).strip() or None
+    if "project" in overrides:
+        v = overrides["project"]
+        fields["project"] = str(v).strip() or None
     if not fields:
-        raise HTTPException(400, "Keine updatbaren Felder (episode_number, episode_title).")
+        raise HTTPException(400, "Keine updatbaren Felder (episode_number, episode_title, project).")
     db.update_job(job_id, **fields)
     job = db.get_job(job_id)
     if job["status"] == "done":
@@ -276,6 +289,7 @@ def api_update_meta(job_id: str, overrides: dict = Body(...)):
             job,
             episode_number=job.get("episode_number"),
             episode_title=job.get("episode_title"),
+            project=job.get("project"),
         )
     return db.get_job(job_id)
 
