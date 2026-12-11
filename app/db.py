@@ -70,9 +70,26 @@ def get_job(job_id):
         return dict(row) if row else None
 
 
-def list_jobs():
+def list_jobs(status=None, has_episode=None, episode_number=None):
+    """Jobs auflisten, optional gefiltert (fuer gezielten Abruf statt immer
+    der kompletten Liste, z.B. durch einen Importer wie n8n)."""
+    clauses = []
+    params = []
+    if status is not None:
+        clauses.append("status=?")
+        params.append(status)
+    if has_episode is True:
+        clauses.append("episode_number IS NOT NULL")
+    elif has_episode is False:
+        clauses.append("episode_number IS NULL")
+    if episode_number is not None:
+        clauses.append("episode_number=?")
+        params.append(episode_number)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
     with get_conn() as conn:
-        rows = conn.execute("SELECT * FROM jobs ORDER BY created_at DESC").fetchall()
+        rows = conn.execute(
+            f"SELECT * FROM jobs {where} ORDER BY created_at DESC", params
+        ).fetchall()
         return [dict(row) for row in rows]
 
 

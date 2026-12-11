@@ -47,10 +47,11 @@ startet den Dienst neu. Vom Host aus: `pct exec <CTID> -- update`.
 | Methode | Pfad | Zweck |
 |---|---|---|
 | `POST` | `/api/transcriptions` | Multipart-Upload (`file`, optional `language`, `num_speakers`, `episode_number`, `episode_title`) → `{id, status}` |
-| `GET` | `/api/transcriptions` | Jobs auflisten |
+| `GET` | `/api/transcriptions` | Jobs auflisten, optional `?status=done`, `?has_episode=true`, `?episode_number=38` |
 | `GET` | `/api/transcriptions/{id}` | Status + Metadaten |
 | `GET` | `/api/transcriptions/{id}/result?format=json\|txt\|srt\|vtt\|raw&download=1` | Ergebnis |
 | `POST` | `/api/transcriptions/{id}/speakers` | Sprecher umbenennen (JSON `{ "speaker_0": "Anna" }`) |
+| `PATCH` | `/api/transcriptions/{id}` | Folgen-Nummer/-Titel nachtragen (JSON `{ "episode_number": 38, "episode_title": "..." }`) |
 | `DELETE` | `/api/transcriptions/{id}` | Job + Dateien löschen |
 | `GET` | `/health` | Health-Check |
 

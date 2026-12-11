@@ -173,6 +173,27 @@ async def ui_rename(request: Request, job_id: str):
     return RedirectResponse(f"/jobs/{job_id}", status_code=303)
 
 
+@app.post("/ui/jobs/{job_id}/meta")
+async def ui_update_meta(request: Request, job_id: str):
+    job = _require_job(job_id)
+    form = await request.form()
+    raw_number = (form.get("episode_number") or "").strip()
+    try:
+        episode_number = int(raw_number) if raw_number else None
+    except ValueError:
+        episode_number = None
+    episode_title = (form.get("episode_title") or "").strip() or None
+    db.update_job(job_id, episode_number=episode_number, episode_title=episode_title)
+    if job["status"] == "done":
+        job = db.get_job(job_id)
+        worker.regenerate(
+            job,
+            episode_number=episode_number,
+            episode_title=episode_title,
+        )
+    return RedirectResponse(f"/jobs/{job_id}", status_code=303)
+
+
 @app.post("/ui/jobs/{job_id}/delete")
 def ui_delete(job_id: str):
     _delete(job_id)
@@ -194,8 +215,8 @@ async def api_create(
 
 
 @app.get("/api/transcriptions")
-def api_list():
-    return db.list_jobs()
+def api_list(status: str | None = None, has_episode: bool | None = None, episode_number: int | None = None):
+    return db.list_jobs(status=status, has_episode=has_episode, episode_number=episode_number)
 
 
 @app.get("/api/transcriptions/{job_id}")
@@ -228,6 +249,35 @@ def api_rename(job_id: str, overrides: dict = Body(...)):
         raise HTTPException(409, "Job ist noch nicht fertig.")
     clean = {str(k): str(v) for k, v in overrides.items() if str(v).strip()}
     return JSONResponse(worker.regenerate(job, clean))
+
+
+@app.patch("/api/transcriptions/{job_id}")
+def api_update_meta(job_id: str, overrides: dict = Body(...)):
+    job = _require_job(job_id)
+    fields = {}
+    if "episode_number" in overrides:
+        v = overrides["episode_number"]
+        if v in (None, ""):
+            fields["episode_number"] = None
+        else:
+            try:
+                fields["episode_number"] = int(v)
+            except (ValueError, TypeError):
+                raise HTTPException(400, "episode_number muss eine ganze Zahl sein.")
+    if "episode_title" in overrides:
+        v = overrides["episode_title"]
+        fields["episode_title"] = str(v).strip() or None
+    if not fields:
+        raise HTTPException(400, "Keine updatbaren Felder (episode_number, episode_title).")
+    db.update_job(job_id, **fields)
+    job = db.get_job(job_id)
+    if job["status"] == "done":
+        worker.regenerate(
+            job,
+            episode_number=job.get("episode_number"),
+            episode_title=job.get("episode_title"),
+        )
+    return db.get_job(job_id)
 
 
 def _delete(job_id):

@@ -83,11 +83,28 @@ async def process_job(job_id):
             db.update_job(job_id, status="error", error_message=str(exc))
 
 
-def regenerate(job, overrides):
-    """Erzeugt alle Formate neu, z. B. nach dem Umbenennen von Sprechern."""
+def regenerate(job, overrides=None, episode_number=None, episode_title=None):
+    """Erzeugt alle Formate neu, z. B. nach dem Umbenennen von Sprechern oder
+    nachträglicher Änderung von Folge / Titel. Bestehende Sprecher-Überschreibungen
+    werden beibehalten, sofern keine neuen übergeben werden."""
     result_path = Path(job["result_dir"])
     api_response = json.loads((result_path / "transcript.raw.json").read_text(encoding="utf-8"))
     existing = json.loads((result_path / "transcript.json").read_text(encoding="utf-8"))
     meta = existing.get("metadata", {})
+    if episode_number is not None:
+        meta["episode_number"] = episode_number
+    if episode_title is not None:
+        meta["episode_title"] = episode_title
+    # Bestehende Sprecher-Überschreibungen laden und mit neuen mergn,
+    # damit eine reine Meta-Änderung die Sprecher-Namen nicht löscht.
+    merged = {}
+    override_path = result_path / "overrides.json"
+    if override_path.exists():
+        try:
+            merged = json.loads(override_path.read_text(encoding="utf-8")) or {}
+        except (json.JSONDecodeError, OSError):
+            merged = {}
+    if overrides:
+        merged.update({str(k): str(v) for k, v in overrides.items() if str(v).strip()})
     segments, labels = segmentation.build_segments(api_response)
-    return _write_all(job["result_dir"], segments, labels, overrides or {}, meta)
+    return _write_all(job["result_dir"], segments, labels, merged, meta)

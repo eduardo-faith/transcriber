@@ -29,8 +29,8 @@
   <section class="card">
     <div class="meta">
       {% if transcript.metadata %}
-        {% if transcript.metadata.episode_number or transcript.metadata.episode_title %}
-          <span>Folge: {% if transcript.metadata.episode_number %}#{{ transcript.metadata.episode_number }}{% endif %}{% if transcript.metadata.episode_title %} {{ transcript.metadata.episode_title }}{% endif %}</span>
+        {% if job.episode_number or job.episode_title %}
+          <span>Folge: {% if job.episode_number %}#{{ job.episode_number }}{% endif %}{% if job.episode_title %} {{ job.episode_title }}{% endif %}</span>
         {% endif %}
         <span>Modell: {{ transcript.metadata.model }}</span>
         <span>Sprache: {{ transcript.metadata.language_detected or transcript.metadata.language_requested }}</span>
@@ -43,6 +43,23 @@
       <a href="/api/transcriptions/{{ job.id }}/result?format=srt&download=1">SRT</a>
       <a href="/api/transcriptions/{{ job.id }}/result?format=vtt&download=1">VTT</a>
     </div>
+  </section>
+
+  <section class="card">
+    <h3>Folge &amp; Titel</h3>
+    <form action="/ui/jobs/{{ job.id }}/meta" method="post" class="meta-form">
+      <div class="row">
+        <label>
+          Folgen-Nummer <span class="muted">(optional)</span>
+          <input type="number" name="episode_number" min="1" value="{{ job.episode_number or '' }}">
+        </label>
+        <label>
+          Folgen-Titel <span class="muted">(optional)</span>
+          <input type="text" name="episode_title" value="{{ job.episode_title or '' }}">
+        </label>
+      </div>
+      <button type="submit">Übernehmen</button>
+    </form>
   </section>
 
   <section class="card">
