@@ -8,11 +8,19 @@ exec 9>/tmp/transcriber-update.lock
 flock -n 9 || { echo "Update läuft bereits." >&2; exit 1; }
 
 APP_DIR="/opt/transcriber"
+ENV_FILE="/etc/transcriber.env"
 
 install -m 0440 /dev/stdin /etc/sudoers.d/transcriber-update <<'EOF'
 transcriber ALL=(root) NOPASSWD: /usr/local/bin/update
 EOF
 visudo -cf /etc/sudoers.d/transcriber-update >/dev/null
+
+if [ -f "$ENV_FILE" ] && ! grep -q '^UPDATE_WEBHOOK_SECRET=' "$ENV_FILE"; then
+  WEBHOOK_SECRET="$(openssl rand -hex 32)"
+  echo "UPDATE_WEBHOOK_SECRET=$WEBHOOK_SECRET" >> "$ENV_FILE"
+  echo ">>> Update-Webhook-Secret erzeugt (für Release-Argus o.ä., POST /api/system/update):"
+  echo "    $WEBHOOK_SECRET"
+fi
 
 echo ">>> Debian-Pakete aktualisieren…"
 export DEBIAN_FRONTEND=noninteractive
