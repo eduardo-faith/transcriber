@@ -1,9 +1,12 @@
 """FastAPI-App: Web-Oberfläche + REST-API für Gesprächstranskription."""
 import asyncio
+import hashlib
+import hmac
 import json
 import os
 import re
 import shutil
+import subprocess
 import uuid
 from pathlib import Path
 
@@ -324,3 +327,27 @@ def api_delete_bulk(status: str | None = None, project: str | None = None):
 @app.get("/health")
 def health():
     return {"status": "ok", "version": __version__, "api_key_configured": bool(config.ELEVENLABS_API_KEY)}
+
+
+# ---------------------------------------------------------------- Update-Webhook (z.B. Release-Argus)
+
+@app.post("/api/system/update")
+async def trigger_update(request: Request):
+    """Von einem externen Release-Monitor (z.B. Release-Argus) aufgerufen, wenn eine
+    neue Version erkannt wird. Signatur im GitHub-Webhook-Stil (HMAC-SHA256 ueber den
+    rohen Body mit UPDATE_WEBHOOK_SECRET), damit das LAN-ohne-Auth-Setup hier nicht
+    durch jeden erreichbaren Host ausgeloest werden kann."""
+    if not config.UPDATE_WEBHOOK_SECRET:
+        raise HTTPException(503, "UPDATE_WEBHOOK_SECRET ist nicht konfiguriert.")
+    body = await request.body()
+    signature = request.headers.get("x-hub-signature-256", "")
+    expected = "sha256=" + hmac.new(config.UPDATE_WEBHOOK_SECRET.encode(), body, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(signature, expected):
+        raise HTTPException(401, "Ungültige oder fehlende Signatur (X-Hub-Signature-256).")
+    log = open(config.UPDATE_LOG_FILE, "a")
+    subprocess.Popen(
+        ["sudo", "-n", "/usr/local/bin/update"],
+        stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
+    )
+    log.close()
+    return JSONResponse({"triggered": True}, status_code=202)

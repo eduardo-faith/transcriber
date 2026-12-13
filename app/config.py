@@ -27,6 +27,9 @@ DELETE_AUDIO_AFTER = _bool(os.getenv("DELETE_AUDIO_AFTER"), True)
 HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", "8000"))
 
+UPDATE_WEBHOOK_SECRET = os.getenv("UPDATE_WEBHOOK_SECRET", "")
+UPDATE_LOG_FILE = os.getenv("UPDATE_LOG_FILE", "/var/log/transcriber-update.log")
+
 
 def ensure_dirs():
     for directory in (DATA_DIR, UPLOAD_DIR, RESULTS_DIR):

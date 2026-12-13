@@ -37,6 +37,33 @@ update
 Das aktualisiert **Debian-Pakete und die App**, installiert Abhängigkeiten neu und
 startet den Dienst neu. Vom Host aus: `pct exec <CTID> -- update`.
 
+### Update-Webhook (z. B. Release-Argus)
+
+`update` lässt sich auch per HTTP auslösen – praktisch für einen Release-Monitor
+wie [Release-Argus](https://release-argus.io), der bei einer neuen Version in
+`VERSION` automatisch ein Update anstößt:
+
+```
+POST http://<container-ip>:8000/api/system/update
+Header: X-Hub-Signature-256: sha256=<HMAC-SHA256(body, UPDATE_WEBHOOK_SECRET)>
+```
+
+Das Secret steht in `/etc/transcriber.env` (`UPDATE_WEBHOOK_SECRET`, bei der
+Installation automatisch erzeugt und einmalig ausgegeben). Passt zu Argus'
+„GitHub-Style“-Webhook (`type: github`, `secret: <Secret>`), z. B.:
+
+```yaml
+webhook:
+  transcriber_update:
+    type: github
+    url: http://<container-ip>:8000/api/system/update
+    secret: '<UPDATE_WEBHOOK_SECRET>'
+    desired_status_code: 202
+```
+
+Läuft im Hintergrund (eigene Session, übersteht den Dienst-Neustart), Log unter
+`/var/log/transcriber-update.log`. `flock` verhindert überlappende Läufe.
+
 ## Nutzung
 
 - **Web:** `http://<container-ip>:8000` – Datei hochladen, optional Sprache und Sprecheranzahl wählen (leer = automatisch), Ergebnis mit farblich getrennten Sprechern ansehen, Sprecher umbenennen, Downloads als TXT/JSON/SRT/VTT.

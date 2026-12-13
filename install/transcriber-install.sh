@@ -59,7 +59,19 @@ else
   echo ">>> $ENV_FILE existiert bereits – unverändert."
 fi
 
+if ! grep -q '^UPDATE_WEBHOOK_SECRET=' "$ENV_FILE"; then
+  WEBHOOK_SECRET="$(openssl rand -hex 32)"
+  echo "UPDATE_WEBHOOK_SECRET=$WEBHOOK_SECRET" >> "$ENV_FILE"
+  echo ">>> Update-Webhook-Secret erzeugt (für Release-Argus o.ä., POST /api/system/update):"
+  echo "    $WEBHOOK_SECRET"
+fi
+
 install -m 0755 "$APP_DIR/scripts/update.sh" /usr/local/bin/update
+
+install -m 0440 /dev/stdin /etc/sudoers.d/transcriber-update <<'EOF'
+transcriber ALL=(root) NOPASSWD: /usr/local/bin/update
+EOF
+visudo -cf /etc/sudoers.d/transcriber-update >/dev/null
 
 echo ">>> systemd-Dienst einrichten…"
 cat > "$SERVICE_FILE" <<EOF
@@ -82,7 +94,8 @@ WantedBy=multi-user.target
 EOF
 
 systemctl daemon-reload
-systemctl enable --now transcriber
+systemctl enable transcriber
+systemctl restart transcriber
 
 IP="$(hostname -I | awk '{print $1}')"
 echo

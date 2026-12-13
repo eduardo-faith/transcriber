@@ -1,8 +1,18 @@
 #!/usr/bin/env bash
 # Im Container als 'update' aufrufbar. Aktualisiert Debian-Pakete UND die App.
+# Auch vom Update-Webhook per 'sudo -n' angestossen - flock verhindert, dass zwei
+# Laeufe (z.B. manuell + Webhook) sich ueberschneiden.
 set -euo pipefail
 
+exec 9>/tmp/transcriber-update.lock
+flock -n 9 || { echo "Update läuft bereits." >&2; exit 1; }
+
 APP_DIR="/opt/transcriber"
+
+install -m 0440 /dev/stdin /etc/sudoers.d/transcriber-update <<'EOF'
+transcriber ALL=(root) NOPASSWD: /usr/local/bin/update
+EOF
+visudo -cf /etc/sudoers.d/transcriber-update >/dev/null
 
 echo ">>> Debian-Pakete aktualisieren…"
 export DEBIAN_FRONTEND=noninteractive
