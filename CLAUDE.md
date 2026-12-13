@@ -7,6 +7,11 @@ zur Laufzeit ein (`/health`, Footer der Web-UI). Sie wird außerdem von Release-
 per GitHub-Contents-API gepollt, um neue Versionen zu erkennen und darüber das
 Update-Webhook (`POST /api/system/update`) auszulösen.
 
+**`VERSION` ohne abschließenden Zeilenumbruch schreiben** (nur `0.2.2`, kein `\n` am
+Ende) — Argus liest den Dateiinhalt direkt als SemVer-String und scheitert sonst mit
+„failed to convert … to a semantic version“. Beim Bump also `printf '%s' "$VERSION" > VERSION`
+statt `echo` benutzen, oder im Editor die automatische Endzeile für diese Datei abschalten.
+
 **Vor jedem Commit, der im Container sichtbares Verhalten ändert** (Feature, Fix,
 UI-Änderung, API-Änderung, Doku-relevante Änderung) `VERSION` nach SemVer hochzählen:
 
