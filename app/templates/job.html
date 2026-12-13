@@ -60,7 +60,12 @@
         </label>
         <label>
           Projekt <span class="muted">(optional)</span>
-          <input type="text" name="project" value="{{ job.project or '' }}" placeholder="z.B. bromance-daddys">
+          <input type="text" name="project" value="{{ job.project or '' }}" list="known-projects" autocomplete="off" placeholder="z.B. bromance-daddys">
+          <datalist id="known-projects">
+            {% for p in known_projects %}
+            <option value="{{ p }}">
+            {% endfor %}
+          </datalist>
         </label>
       </div>
       <button type="submit">Übernehmen</button>

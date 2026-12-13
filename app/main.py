@@ -150,6 +150,7 @@ def job_page(request: Request, job_id: str):
             {"id": sid, "name": names.get(sid, sid), "color_idx": color[sid]} for sid in order
         ]
         transcript = data
+    known_projects = sorted({j["project"] for j in db.list_jobs() if j["project"]})
     return templates.TemplateResponse(
         request,
         "job.html",
@@ -158,6 +159,7 @@ def job_page(request: Request, job_id: str):
             "transcript": transcript,
             "segments": segments,
             "speakers": speakers,
+            "known_projects": known_projects,
         },
     )
 
@@ -305,6 +307,18 @@ def _delete(job_id):
 def api_delete(job_id: str):
     _delete(job_id)
     return {"deleted": job_id}
+
+
+@app.delete("/api/transcriptions")
+def api_delete_bulk(status: str | None = None, project: str | None = None):
+    """Mehrere Jobs auf einmal löschen, gefiltert nach Status und/oder Projekt.
+    Ohne Filter nichts löschen (verhindert versehentliches Leeren aller Jobs)."""
+    if status is None and project is None:
+        raise HTTPException(400, "Mindestens 'status' oder 'project' angeben.")
+    ids = [j["id"] for j in db.list_jobs(status=status, project=project)]
+    for job_id in ids:
+        _delete(job_id)
+    return {"deleted": ids, "count": len(ids)}
 
 
 @app.get("/health")
