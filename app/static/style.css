@@ -73,12 +73,7 @@ button {
 }
 .speakers button, .upload-form button { width: auto; }
 button.danger { background: var(--danger); }
-button.secondary { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
 button:hover { filter: brightness(1.08); }
-
-.jobs-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
-.jobs-head h2 { margin: 0; }
-table.jobs .row-delete { width: auto; min-height: 2.2rem; padding: .3rem .7rem; font-size: .82rem; }
 
 .table-wrap { overflow-x: auto; margin: 0 -1.25rem; padding: 0 1.25rem; }
 table.jobs { width: 100%; min-width: 480px; border-collapse: collapse; }
