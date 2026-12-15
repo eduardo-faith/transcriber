@@ -93,9 +93,11 @@
       </div>
     {% endfor %}
   </section>
-
-  <form action="/ui/jobs/{{ job.id }}/delete" method="post" onsubmit="return confirm('Diesen Job und alle Ergebnisdateien löschen?');">
-    <button type="submit" class="danger">Job löschen</button>
-  </form>
 {% endif %}
+
+{# Löschen in jeder Ansicht anbieten – auch (und gerade) bei Fehlern, sonst
+   lässt sich ein gescheiterter Job über die UI gar nicht entfernen. #}
+<form action="/ui/jobs/{{ job.id }}/delete" method="post" onsubmit="return confirm('Diesen Job und alle Ergebnisdateien löschen?');">
+  <button type="submit" class="danger">Job löschen</button>
+</form>
 {% endblock %}

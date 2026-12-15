@@ -37,6 +37,9 @@ _background_tasks = set()
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 templates.env.filters["mmss"] = lambda s: f"{int(s or 0) // 60:02d}:{int(s or 0) % 60:02d}"
+# Version fuer den Footer (base.html) global bereitstellen, damit kein
+# Handler sie im Template-Kontext vergessen kann (sonst nur "v" sichtbar).
+templates.env.globals["version"] = __version__
 
 
 @app.on_event("startup")
@@ -174,6 +177,7 @@ def job_page(request: Request, job_id: str):
             "segments": segments,
             "speakers": speakers,
             "known_projects": known_projects,
+            "version": __version__,
         },
     )
 
