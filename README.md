@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="app/static/logo.svg" alt="Transcriber-Logo" width="128" height="128">
+</p>
+
 # Transcriber
 
 Selbst gehostete App zur **Gesprächstranskription mit Sprecherzuordnung**.
@@ -129,4 +133,5 @@ uvicorn app.main:app --reload
 ## Hinweise
 
 - Audios werden nach **erfolgreicher** Transkription gelöscht (`DELETE_AUDIO_AFTER=true`); nur die Transkripte bleiben.
+- Logo/Icons liegen in `app/static/` (`logo.svg` ist die Vektor-Quelle); nach einer Logo-Änderung mit `python3 scripts/generate-icons.py` neu erzeugen (braucht `rsvg-convert` + Pillow).
 - ElevenLabs rechnet pro Audiostunde ab (auch Stille zählt). Grenzen: bis 10 h / 3 GB pro Datei.

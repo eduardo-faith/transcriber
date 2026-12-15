@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title>Transcriber</title>
+  <rect width="512" height="512" rx="112" fill="#0f1115"/>
+  <rect x="220" y="39" width="72" height="24" rx="12" fill="#4f8cff"/>
+  <rect x="180" y="80" width="152" height="24" rx="12" fill="#4f8cff"/>
+  <rect x="144" y="121" width="224" height="24" rx="12" fill="#4f8cff"/>
+  <rect x="129" y="162" width="73" height="24" rx="12" fill="#4f8cff"/>
+  <rect x="310" y="162" width="73" height="24" rx="12" fill="#4f8cff"/>
+  <rect x="92" y="203" width="110" height="24" rx="12" fill="#4f8cff"/>
+  <rect x="310" y="203" width="110" height="24" rx="12" fill="#4f8cff"/>
+  <rect x="48" y="244" width="154" height="24" rx="12" fill="#4f8cff"/>
+  <rect x="310" y="244" width="154" height="24" rx="12" fill="#4f8cff"/>
+  <rect x="92" y="285" width="110" height="24" rx="12" fill="#4f8cff"/>
+  <rect x="310" y="285" width="110" height="24" rx="12" fill="#4f8cff"/>
+  <rect x="129" y="326" width="73" height="24" rx="12" fill="#4f8cff"/>
+  <rect x="310" y="326" width="73" height="24" rx="12" fill="#4f8cff"/>
+  <rect x="144" y="367" width="224" height="24" rx="12" fill="#4f8cff"/>
+  <rect x="180" y="408" width="152" height="24" rx="12" fill="#4f8cff"/>
+  <rect x="220" y="449" width="72" height="24" rx="12" fill="#4f8cff"/>
+  <rect x="229" y="189" width="54" height="133" rx="27" fill="none" stroke="#4f8cff" stroke-width="24"/>
+</svg>

@@ -44,6 +44,17 @@ def _startup():
     db.init_db()
 
 
+# Browser/iOS fordern manche Icons fest unter der Root-URL an (ohne /static-Prefix)
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return FileResponse(BASE_DIR / "static" / "favicon.ico", media_type="image/x-icon")
+
+
+@app.get("/apple-touch-icon.png", include_in_schema=False)
+def apple_touch_icon():
+    return FileResponse(BASE_DIR / "static" / "apple-touch-icon.png", media_type="image/png")
+
+
 def _safe_name(name):
     name = os.path.basename(name or "audio")
     name = re.sub(r"[^A-Za-z0-9._-]", "_", name)
