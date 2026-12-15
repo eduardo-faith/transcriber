@@ -355,10 +355,23 @@ async def trigger_update(request: Request):
     expected = "sha256=" + hmac.new(config.UPDATE_WEBHOOK_SECRET.encode(), body, hashlib.sha256).hexdigest()
     if not hmac.compare_digest(signature, expected):
         raise HTTPException(401, "Ungültige oder fehlende Signatur (X-Hub-Signature-256).")
-    log = open(config.UPDATE_LOG_FILE, "a")
-    subprocess.Popen(
-        ["sudo", "-n", "/usr/local/bin/update"],
-        stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
-    )
-    log.close()
+    # Log-Datei ist nur Deko: Schlaegt das Oeffnen fehl (z. B. Datei gehoert root
+    # oder fehlt und /var/log darf der Dienst-User nicht erstellen), darf der
+    # Webhook trotzdem nicht scheitern – Update laeuft dann ohne Logdatei.
+    log = None
+    try:
+        log = open(config.UPDATE_LOG_FILE, "a")
+        stdout = log
+    except OSError:
+        stdout = subprocess.DEVNULL
+    try:
+        subprocess.Popen(
+            ["sudo", "-n", "/usr/local/bin/update"],
+            stdout=stdout, stderr=subprocess.STDOUT, start_new_session=True,
+        )
+    except OSError:
+        raise HTTPException(500, "Update konnte nicht gestartet werden.")
+    finally:
+        if log is not None:
+            log.close()
     return JSONResponse({"triggered": True}, status_code=202)

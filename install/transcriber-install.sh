@@ -36,6 +36,11 @@ rm -f /tmp/get-pip.py
 mkdir -p "$DATA_DIR/uploads" "$DATA_DIR/results"
 chown -R transcriber:transcriber "$DATA_DIR" "$APP_DIR"
 
+# Update-Log des Webhooks: gehoert dem Dienst-User, sonst kann er sie nicht
+# schreiben (in /var/log darf er keine Datei erstellen) -> Webhook-500er.
+touch /var/log/transcriber-update.log
+chown transcriber:transcriber /var/log/transcriber-update.log
+
 if [ ! -f "$ENV_FILE" ]; then
   KEY="${ELEVENLABS_API_KEY:-}"
   if [ -z "$KEY" ]; then

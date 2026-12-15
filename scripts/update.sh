@@ -22,6 +22,10 @@ if [ -f "$ENV_FILE" ] && ! grep -q '^UPDATE_WEBHOOK_SECRET=' "$ENV_FILE"; then
   echo "    $WEBHOOK_SECRET"
 fi
 
+# Update-Log dem Dienst-User geben (Altinstallationen: Datei fehlt/root-eigen)
+touch /var/log/transcriber-update.log
+chown transcriber:transcriber /var/log/transcriber-update.log
+
 echo ">>> Debian-Pakete aktualisieren…"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
